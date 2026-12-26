@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tüm Dersler — Geniş Özetler ve Sınav Soruları</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #111827; --card: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --green-bg: rgba(34,197,94,.18); --green-b: #22c55e; --green-t: #86efac;
+      --red-bg: rgba(239,68,68,.18); --red-b: #ef4444; --red-t: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .layout { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
+    .nav-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
+    .nav-btn { width: 100%; text-align: left; background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 8px; padding: 9px 12px; cursor: pointer; font-size: .9rem; }
+    .nav-btn:hover { background: var(--card); }
+    .nav-btn.active { background: rgba(56,189,248,.16); border-color: var(--accent); color: #7dd3fc; font-weight: 600; }
+    .stats { margin-top: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: .9rem; display: grid; gap: 4px; }
+    .content { padding: 28px; max-width: 1040px; width: 100%; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 22px; }
+    .topbar h2 { margin: 0; font-size: 1.5rem; }
+    .muted { margin: 4px 0 0; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .btn-secondary { background: var(--card); color: var(--text); }
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .section-heading { margin: 24px 0 12px; font-size: 1.2rem; color: #38bdf8; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .card h3 { margin: 0 0 10px; color: #7dd3fc; font-size: 1.1rem; }
+    .card ul { margin: 8px 0 0; padding-left: 20px; }
+    .card li { margin-bottom: 6px; }
+    .options { display: grid; gap: 10px; margin-top: 12px; }
+    .opt { width: 100%; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; font-size: .95rem; }
+    .opt:hover:not(:disabled) { border-color: var(--accent); }
+    .opt.wrong { background: var(--red-bg); border-color: var(--red-b); color: var(--red-t); font-weight: 600; }
+    .opt.correct { background: var(--green-bg); border-color: var(--green-b); color: var(--green-t); font-weight: 600; }
+    .feedback { margin-top: 12px; padding: 14px 16px; border-radius: 10px; background: rgba(15,23,42,.9); border-left: 4px solid var(--green-b); }
+    .feedback.is-wrong { border-left-color: var(--red-b); }
+    .feedback .ans { font-weight: 700; color: var(--green-t); margin-bottom: 6px; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Ders Portalı</h1>
+        <p>Tüm Dersler • Özet &amp; Sınav</p>
+      </div>
+      <div>
+        <div class="nav-label">Dersler</div>
+        <div id="course-list" class="nav-list"></div>
+      </div>
+      <div class="stats">
+        <div>Doğru: <strong id="st-ok">0</strong></div>
+        <div>Yanlış: <strong id="st-bad">0</strong></div>
+        <div>Çözülen: <strong id="st-all">0</strong></div>
+      </div>
+    </aside>
+    <main class="content">
+      <header class="topbar">
+        <div>
+          <h2 id="c-title"></h2>
+          <p id="c-sub" class="muted"></p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-all" type="button">Özet + Sınav</button>
+          <button class="btn btn-secondary" id="btn-sum" type="button">Sadece Geniş Özet</button>
+          <button class="btn btn-secondary" id="btn-quiz" type="button">Sadece Sınav Soruları</button>
+          <button class="btn btn-ghost" id="btn-reset" type="button">Sıfırla</button>
+        </div>
+      </header>
+      <div id="app-body"></div>
+    </main>
+  </div>
+  <script>
+    const COURSES_DATA = {"courses": [{"id": "bilgisayar-donanimi", "name": "Bilgisayar Donanımı", "subtitle": "Haftalık geniş özetler, işlemci mimarisi, IPv4 alıştırmaları ve başlık bazlı sınav soruları", "topics": [{"id": "bd-1-2-hafta", "title": "1-2. Hafta: Temel Kavramlar, İkili Sistem ve Birimler", "summary": ["Bilgisayarlar Girdi -> İşleme -> Çıktı döngüsüyle çalışır ve tüm verileri ikili (0/1) sistemde temsil eder.", "1 Byte = 8 bit; depolama birimlerinde ikili karşılık 2^10 = 1024 çarpanıyla ilerler (KB/KiB, MB/MiB, GB/GiB, TB/TiB).", "Donanım fiziksel bileşenleri, yazılım ise donanımı yöneten işletim sistemi ve uygulama katmanlarını ifade eder."], "questions": [{"q": "1 Byte kaç bitten oluşur ve ikili sistemde depolama birimlerinin temel çarpanı nedir?", "options": ["4 bit — 1000", "8 bit — 1024", "16 bit — 512", "32 bit — 2048"], "answerIndex": 1, "explanation": "Standart 1 Byte 8 bittir ve ikili (binary) depolama/adresleme hesaplarında 2^10 = 1024 çarpanı kullanılır."}, {"q": "Bilgisayarların temel çalışma döngüsü aşağıdakilerden hangisidir?", "options": ["Çıktı -> Girdi -> Depolama", "Girdi -> İşleme -> Çıktı", "Derleme -> Kaydetme -> Ağ", "Önbellek -> BIOS -> Yazıcı"], "answerIndex": 1, "explanation": "Veri önce girdi birimleriyle alınır, CPU/bellek tarafından işlenir ve sonuç çıktı birimlerine aktarılır."}]}, {"id": "bd-3-5-hafta", "title": "3-5. Hafta: Anakart, İşlemci, Bellek, Depolama ve G/Ç", "summary": ["Anakart; veri, adres ve kontrol yolları üzerinden CPU, RAM, depolama ve genişleme kartlarını birbirine bağlar.", "Klasik yonga setinde Kuzey Köprüsü CPU-RAM-grafik hattını, Güney Köprüsü ise G/Ç ve depolamayı yönetir; modern mimaride bellek kontrolcüsü CPU içindedir.", "RAM uçucu (geçici), ROM kalıcı bellektir. NVMe/PCIe SSD'ler SATA sürücülere göre çok daha yüksek bant genişliği sunar.", "BIOS/UEFI açılışta POST yapar; ayarları CMOS/RTC pili korur. VGA analog, DVI-D dijital görüntü; HDMI ve DisplayPort görüntü ile birlikte ses de taşır."], "questions": [{"q": "Elektrik kesildiğinde içeriği silinen ve çalışan programların aktif verilerini tutan bellek türü hangisidir?", "options": ["ROM", "RAM", "EEPROM", "BIOS Çipi"], "answerIndex": 1, "explanation": "RAM geçici (uçucu) bir bellektir; enerji kesildiğinde üzerindeki aktif veriler silinir."}, {"q": "RAID 0 yapısının temel özelliği aşağıdakilerden hangisidir?", "options": ["Disk aynalama ile yüksek yedeklilik sağlar", "Verileri şeritlenerek (striping) hızı artırır, yedeklilik sunmaz", "Yalnızca tek diskle çalışır", "Eşlik (parity) diski zorunludur"], "answerIndex": 1, "explanation": "RAID 0 striping kullanır; okuma/yazma hızını yükseltir ancak tek bir diskin bozulması veri kaybına yol açar."}]}, {"id": "bd-islemciler", "title": "İşlemciler (CPU): CISC/RISC, Önbellek ve Soğutma", "summary": ["Çekirdek içinde ALU (aritmetik/mantık), Kontrol Birimi ve kaydediciler (registers) bulunur.", "L1 -> L2 -> L3 (Smart Cache) hiyerarşisi bellek gecikmesini azaltır; Hyper-Threading mantıksal paralellik, Turbo Boost dinamik frekans artışı sağlar.", "Saat hızı FSB x Çarpan mantığıyla ilişkilidir; ısı yönetimi için heatsink, fan, termal macun, ısı borusu ve sıvı soğutma kullanılır."], "questions": [{"q": "İşlemci içinde aritmetik ve mantıksal işlemleri gerçekleştiren birim hangisidir?", "options": ["ALU", "CMOS", "PCIe", "RAID"], "answerIndex": 0, "explanation": "ALU (Arithmetic Logic Unit) toplama, çıkarma, karşılaştırma ve mantıksal işlemleri yürütür."}, {"q": "CPU ile RAM arasındaki bekleme süresini azaltmak için kullanılan en hızlı bellek katmanı hangisidir?", "options": ["HDD", "L1/L2/L3 Cache", "DVD-RW", "Sanal Disk"], "answerIndex": 1, "explanation": "Önbellek (Cache) katmanları ana bellekten çok daha düşük gecikmeyle sık kullanılan veri ve komutları tutar."}]}, {"id": "bd-6-hafta-ipv4", "title": "6. Hafta & IPv4: Ağ Cihazları, OSI ve Adresleme", "summary": ["Hub fiziksel katmanda sinyali tekrarlar, Switch MAC tablosuna göre çerçeve iletir, Router ise IP ağları arasında yönlendirme yapar.", "IPv4 sınıf tablosunda A (1-126 / 255.0.0.0), B (128-191 / 255.255.0.0) ve C (192-223 / 255.255.255.0) temel alınır.", "Özel IP blokları (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) yerel ağlarda kullanılır; APIPA ise 169.254.0.0/16 aralığındadır."], "questions": [{"q": "131.107.20.4 IPv4 adresinin sınıfı ve varsayılan alt ağ maskesi nedir?", "options": ["A Sınıfı — 255.0.0.0", "B Sınıfı — 255.255.0.0", "C Sınıfı — 255.255.255.0", "D Sınıfı — 240.0.0.0"], "answerIndex": 1, "explanation": "İlk okteti 128-191 aralığında olan 131.107.20.4 bir B Sınıfı adrestir ve varsayılan maskesi 255.255.0.0'dır."}, {"q": "208.234.23.4 IPv4 adresinin ağ numarası ve broadcast adresi nedir?", "options": ["208.234.0.0 / 208.234.255.255", "208.234.23.0 / 208.234.23.255", "208.0.0.0 / 208.255.255.255", "208.234.23.1 / 208.234.23.254"], "answerIndex": 1, "explanation": "C Sınıfı (255.255.255.0) ağlarda ilk üç oktet ağ kimliğidir; ağ numarası 208.234.23.0, broadcast adresi 208.234.23.255'tir."}]}]}, {"id": "ag-teknolojileri", "name": "Ağ Teknolojileri", "subtitle": "OSI/TCP-IP katmanları, anahtarlama, yönlendirme ve ağ sınav soruları", "topics": [{"id": "ag-katmanlar", "title": "OSI Modeli, Kapsülleme ve Protokoller", "summary": ["OSI 7 katmanı (Fiziksel, Veri Bağı, Ağ, Taşıma, Oturum, Sunum, Uygulama) ağ iletişimini modüler olarak tanımlar.", "Veri Bağı katmanında Frame (MAC), Ağ katmanında Packet (IP), Taşıma katmanında Segment (TCP) / Datagram (UDP) kullanılır.", "DHCP otomatik IP atar, DNS alan adlarını IP adreslerine çözümler, ARP IP karşılığı MAC adresini bulur."], "questions": [{"q": "Katman 3 (Ağ Katmanı) temel görevi nedir?", "options": ["Fiziksel kablo voltajını belirlemek", "Mantıksal IP adresleme ve paket yönlendirme (routing)", "Kullanıcı arayüzü şifreleme", "Kablo konnektör tipini seçmek"], "answerIndex": 1, "explanation": "Ağ katmanı (Layer 3) uçtan uca paket yönlendirme ve IP adresleme işlemlerinden sorumludur."}, {"q": "IP adresine karşılık gelen MAC adresini çözümleyen protokol hangisidir?", "options": ["DNS", "ARP", "SMTP", "FTP"], "answerIndex": 1, "explanation": "ARP (Address Resolution Protocol) yerel ağda bilinen IP adresinin MAC adresini sorgular."}]}, {"id": "ag-vlan-guvenlik", "title": "VLAN, Subnetting ve Temel Ağ Güvenliği", "summary": ["VLAN tek bir fiziksel switch üzerinde mantıksal yayın etki alanları (broadcast domain) oluşturur.", "CIDR /24 ağında 256 adres bulunur; 2 adres (ağ ve broadcast) ayrıldığı için 254 kullanılabilir istemci IP'si kalır.", "ACL ve güvenlik duvarları kaynak/hedef IP ve port kurallarıyla trafiği filtreler."], "questions": [{"q": "/24 (255.255.255.0) alt ağında kullanılabilir maksimum cihaz (host) sayısı kaçtır?", "options": ["256", "255", "254", "126"], "answerIndex": 2, "explanation": "2^8 - 2 = 254 kullanılabilir host adresi vardır (ağ ve broadcast adresleri düşülür)."}]}]}, {"id": "vtys", "name": "Veritabanı Yönetim Sistemleri (VTYS)", "subtitle": "İlişkisel model, ER diyagramı, normalizasyon, SQL ve VTYS sınav soruları", "topics": [{"id": "vtys-model-normalizasyon", "title": "İlişkisel Model, Anahtarlar ve Normalizasyon (1NF-3NF)", "summary": ["Primary Key (Birincil Anahtar) her kaydı benzersiz tanımlar; Foreign Key (Yabancı Anahtar) tablolar arası ilişki kurar.", "1NF atomik değerleri, 2NF kısmi bağımlılıkların giderilmesini, 3NF ise geçişli (transitive) bağımlılıkların ayrılmasını sağlar.", "ACID özellikleri (Atomicity, Consistency, Isolation, Durability) işlem güvenliğini garanti eder."], "questions": [{"q": "Başka bir tablonun birincil anahtarına referans veren ve ilişkisel bütünlüğü sağlayan yapı hangisidir?", "options": ["Index", "Foreign Key", "View", "Trigger"], "answerIndex": 1, "explanation": "Foreign Key (Yabancı Anahtar) tablolar arasında referans bütünlüğü kurar."}, {"q": "Birincil anahtara tam bağlı olmayan kısmi bağımlılıkların temizlenmesi hangi normal formdur?", "options": ["1NF", "2NF", "BCNF", "DENORM"], "answerIndex": 1, "explanation": "2NF (İkinci Normal Form), bileşik anahtar üzerindeki kısmi bağımlılıkları ayrı tablolara taşır."}]}, {"id": "vtys-sql-islemler", "title": "SQL Komutları (DDL/DML), JOIN ve İndeksleme", "summary": ["DDL (CREATE, ALTER, DROP) şema yapısını; DML (SELECT, INSERT, UPDATE, DELETE) veri satırlarını yönetir.", "INNER JOIN eşleşen kayıtları, LEFT JOIN sol tablodaki tüm kayıtları ve eşleşen sağ kayıtları getirir.", "GROUP BY gruplama yapar, HAVING ise gruplanmış sonuçlara koşul uygular."], "questions": [{"q": "Tablo yapısını oluşturmak için kullanılan SQL komut grubu hangisidir?", "options": ["DML", "DDL", "TCL", "DCL"], "answerIndex": 1, "explanation": "CREATE, ALTER ve DROP komutları veri tanım dili (DDL) kapsamındadır."}]}]}, {"id": "algoritmalar", "name": "Algoritma ve Programlama", "subtitle": "Akış şemaları, karmaşıklık analizi, arama/sıralama, veri yapıları ve sınav soruları", "topics": [{"id": "alg-temel-karmasiklik", "title": "Algoritma Temelleri ve Big-O Karmaşıklığı", "summary": ["İyi bir algoritma sonlu, kesin, girdili/çıktılı ve zaman-alan açısından verimli olmalıdır.", "Big-O gösterimi en kötü durum (worst-case) büyüme hızını ifade eder: O(1) sabit, O(log n) logaritmik, O(n) doğrusal, O(n log n) doğrusal-logaritmik, O(n^2) karesel.", "Özyinelemeli (recursive) fonksiyonlarda sonsuz döngüyü önlemek için temel durum (base case) şarttır."], "questions": [{"q": "Sıralı bir dizide ortadan bölerek arama yapan İkili Arama (Binary Search) algoritmasının en kötü durum zaman karmaşıklığı nedir?", "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"], "answerIndex": 1, "explanation": "Binary Search her adımda arama uzayını yarıya indirdiği için en kötü durumda O(log n) zamanda çalışır."}, {"q": "Özyinelemeli (recursive) bir fonksiyonun durmasını sağlayan zorunlu bileşen hangisidir?", "options": ["Global dizi", "Base case (temel durum)", "Bubble sort", "Hash tablosu"], "answerIndex": 1, "explanation": "Base case sağlanmadığında çağrı yığını (call stack) taşmasına (stack overflow) yol açar."}]}, {"id": "alg-siralama-veri-yapilari", "title": "Sıralama Algoritmaları ve Temel Veri Yapıları", "summary": ["Bubble Sort ve Selection Sort ortalama/en kötü durumda O(n^2) karmaşıklığa sahiptir; Merge Sort ve Quick Sort ortalama O(n log n) sunar.", "Stack (Yığın) LIFO (Son Giren İlk Çıkar), Queue (Kuyruk) FIFO (İlk Giren İlk Çıkar) mantığıyla çalışır.", "Bağlı listelerde (Linked List) başa/araya ekleme-silme işaretçi güncellemeleriyle yapılır."], "questions": [{"q": "LIFO (Son Giren İlk Çıkar) prensibiyle çalışan veri yapısı hangisidir?", "options": ["Queue (Kuyruk)", "Stack (Yığın)", "Graph (Çizge)", "Heap"], "answerIndex": 1, "explanation": "Stack üzerinde push/pop işlemleri en üstteki eleman için LIFO sırasıyla gerçekleşir."}]}]}, {"id": "kariyer", "name": "Kariyer Planlama ve İletişim", "subtitle": "Kariyer kavramları, soft/hard skills, ekip çalışması, CV/mülakat ve sınav soruları", "topics": [{"id": "kar-kavramlar-beceriler", "title": "Kariyer Kavramları, Hard/Soft Skills ve Gelişim", "summary": ["Hard skills (teknik/mesleki beceriler) eğitim ve pratikle ölçülebilir; soft skills (iletişim, empati, problem çözme, uyum) iş yerindeki etkileşimi belirler.", "Kariyer planlama; öz değerlendirme, hedef belirleme, yetkinlik geliştirme ve ağ oluşturma adımlarını kapsar.", "Düzenli geri bildirim ve yaşam boyu öğrenme kariyer sürdürülebilirliğini destekler."], "questions": [{"q": "Aşağıdakilerden hangisi 'soft skill' (yumuşak beceri) kategorisine girer?", "options": ["SQL sorgusu yazmak", "TCP/IP alt ağ hesaplamak", "Etkili iletişim ve ekip içi çatışma yönetimi", "Anakart BIOS güncellemek"], "answerIndex": 2, "explanation": "İletişim, takım çalışması ve duygusal zekâ teknik olmayan davranışsal/soft becerilerdir."}, {"q": "Kariyer gelişim sürecinde öz değerlendirmenin temel amacı nedir?", "options": ["Yalnızca maaş beklentisini gizlemek", "Güçlü yönleri, gelişim alanlarını ve değerleri netleştirerek gerçekçi hedefler koymak", "Teknik sertifikaları tamamen iptal etmek", "İş görüşmelerinde soru sormamak"], "answerIndex": 1, "explanation": "Öz değerlendirme, mevcut yetkinliklerle hedef roller arasındaki farkı görünür kılar."}]}, {"id": "kar-ekip-mulakat", "title": "Ekip Çalışması, İş Etiği ve Mülakat Hazırlığı", "summary": ["Etkili ekip çalışması açık iletişim, rol netliği, güven ve ortak hedefe odaklanmayla sağlanır.", "STAR yöntemi (Durum, Görev, Eylem, Sonuç) mülakatlarda somut ve ölçülebilir yanıt vermeyi kolaylaştırır.", "İş etiğinde gizlilik, sorumluluk alma ve şeffaflık kurumsal güvenin temelidir."], "questions": [{"q": "Mülakatlarda geçmiş deneyimleri yapılandırılmış şekilde anlatmak için kullanılan STAR modelinde 'R' (Result/Sonuç) neyi ifade eder?", "options": ["Şirketin yıllık gelirini", "Atılan adımların somut ve ölçülebilir çıktısını", "Referans kişinin telefonunu", "İş ilanının yayın tarihini"], "answerIndex": 1, "explanation": "STAR tekniğinde son adım, yapılan eylemin yarattığı etkiyi veya sonucu ortaya koyar."}]}]}]};
+    let courseId = COURSES_DATA.courses[0].id;
+    let viewMode = "all";
+    const answers = {};
+    let stats = { ok: 0, bad: 0, all: 0 };
+
+    const curCourse = () => COURSES_DATA.courses.find(c => c.id === courseId) || COURSES_DATA.courses[0];
+
+    function renderCourseNav() {
+      document.getElementById("course-list").innerHTML = COURSES_DATA.courses.map(c =>
+        `<button class="nav-btn ${c.id === courseId ? "active" : ""}" onclick="pickCourse('${c.id}')">${c.name}</button>`
+      ).join("");
+    }
+
+    function pickCourse(id) { courseId = id; render(); }
+
+    function renderSummaryBlocks(course) {
+      return `
+        <h3 class="section-heading">${course.name} — Geniş Özetler</h3>
+        <div class="stack">
+          ${course.topics.map(t => `
+            <article class="card">
+              <h3>${t.title}</h3>
+              <ul>${t.summary.map(s => `<li>${s}</li>`).join("")}</ul>
+            </article>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderQuizBlocks(course) {
+      return course.topics.map(t => `
+        <h3 class="section-heading">${course.name} — Sınav Soruları: ${t.title}</h3>
+        <div class="stack">
+          ${t.questions.map((q, i) => {
+            const key = `${course.id}:${t.id}:${i}`;
+            const chosen = answers[key];
+            const done = chosen !== undefined;
+            const ok = chosen === q.answerIndex;
+            const opts = q.options.map((op, oi) => {
+              let cls = "opt";
+              if (done) {
+                if (oi === q.answerIndex) cls += " correct";
+                else if (oi === chosen && !ok) cls += " wrong";
+              }
+              return `<button class="${cls}" ${done ? "disabled" : ""} onclick="answerQ('${t.id}',${i},${oi})">${String.fromCharCode(65+oi)}. ${op}</button>`;
+            }).join("");
+            const fb = done ? `
+              <div class="feedback ${ok ? "" : "is-wrong"}">
+                <div class="ans">Doğru Cevap: ${String.fromCharCode(65+q.answerIndex)}. ${q.options[q.answerIndex]}</div>
+                <div><strong>Neden doğru?</strong> ${q.explanation}</div>
+              </div>` : "";
+            return `<article class="card"><h3>Soru ${i+1}</h3><p>${q.q}</p><div class="options">${opts}</div>${fb}</article>`;
+          }).join("")}
+        </div>
+      `).join("");
+    }
+
+    function answerQ(topicId, qi, oi) {
+      const course = curCourse();
+      const topic = course.topics.find(t => t.id === topicId);
+      const key = `${course.id}:${topicId}:${qi}`;
+      if (answers[key] !== undefined) return;
+      answers[key] = oi;
+      stats.all += 1;
+      if (oi === topic.questions[qi].answerIndex) stats.ok += 1;
+      else stats.bad += 1;
+      updateStats();
+      render();
+    }
+
+    function updateStats() {
+      document.getElementById("st-ok").textContent = stats.ok;
+      document.getElementById("st-bad").textContent = stats.bad;
+      document.getElementById("st-all").textContent = stats.all;
+    }
+
+    function render() {
+      const c = curCourse();
+      document.getElementById("c-title").textContent = c.name;
+      document.getElementById("c-sub").textContent = c.subtitle;
+      renderCourseNav();
+      updateStats();
+
+      let html = "";
+      if (viewMode === "all") html = renderSummaryBlocks(c) + renderQuizBlocks(c);
+      else if (viewMode === "sum") html = renderSummaryBlocks(c);
+      else html = renderQuizBlocks(c);
+      document.getElementById("app-body").innerHTML = html;
+    }
+
+    document.getElementById("btn-all").onclick = () => { viewMode = "all"; render(); };
+    document.getElementById("btn-sum").onclick = () => { viewMode = "sum"; render(); };
+    document.getElementById("btn-quiz").onclick = () => { viewMode = "quiz"; render(); };
+    document.getElementById("btn-reset").onclick = () => {
+      Object.keys(answers).forEach(k => delete answers[k]);
+      stats = { ok: 0, bad: 0, all: 0 };
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>
